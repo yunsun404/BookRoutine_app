@@ -47,7 +47,6 @@ async function request<T>(
     ? await send(await getAccessToken())
     : await sendWithAuth(send);
   console.log("요청 주소:", `${BASE_URL}${endpoint}`);
-  console.log("요청 body:", options.body);
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
@@ -123,7 +122,6 @@ export const userApi = {
       nickname: string;
       age?: number | null;
       email: string;
-      password: string;
       profile_image?: string | null;
       reading_style?: object | null;
       reading_habit?: object | null;
@@ -138,25 +136,16 @@ export const userApi = {
     nickname?: string;
     age?: number;
     email?: string;
-    password?: string;
+    currentPassword?: string;
+    newPassword?: string;
     profile_image?: string;
     reading_style?: object;
     reading_habit?: object;
     favorite_genre?: object;
   }) =>
-    request<{
-      user_id: string;
-      username: string;
-      nickname: string;
-      age?: number;
-      email?: string;
-      password?: string;
-      profile_image?: string;
-      reading_style?: object;
-      reading_habit?: object;
-      favorite_genre?: object;
-      updated_at: Date;
-    }>("/users/me", { method: "PATCH", body: JSON.stringify(body) }),
+    request<{ message: string; user: { user_id: string; nickname: string } }>(
+      "/users/me", { method: "PATCH", body: JSON.stringify(body) },
+    ),
 
   // 특정 사용자 프로필 조회
   getUser: (user_id: string) =>
