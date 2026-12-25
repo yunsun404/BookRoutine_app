@@ -5,14 +5,11 @@ import { useAuthStore } from "@/store/useAuthStore";
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
 interface UpdateProfilePayload {
-    username?: string;
     nickname?: string;
     age?: number;
-    email?: string;
-    password?: string;
     profile_image?: string;
     reading_style?: { reading_style: string };
     reading_habit?: { reading_habit: string };
@@ -29,11 +26,8 @@ export default function EditProfileScreen() {
     const ic = useInputColors(); // 입력창 글자·placeholder 색 (다크 모드에서도 보이게)
     const [loading, setLoading] = useState(false);
     const { user, updateUser } = useAuthStore();
-    const [username, setUsername] = useState('');
     const [nickname, setNickname] = useState('');
     const [age, setAge] = useState<number | undefined | null>();
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
     const [profile_image, setProfileImage] = useState('');
     const [reading_style, setReadingStyle] = useState('');
     const [reading_habit, setReadingHabit] = useState('');
@@ -48,11 +42,8 @@ export default function EditProfileScreen() {
         const loadProfile = async () => {
             try {
                 const result = await userApi.getMe() as any;
-                setUsername(result.username);
                 setNickname(result.nickname ?? '');
                 setAge(result.age);
-                setEmail(result.email ?? '');
-                setPassword(result.password ?? '');
                 setProfileImage(result.profile_image ?? '');
                 setReadingStyle(result.reading_style?.reading_style ?? '');
                 setReadingHabit(result.reading_habit?.reading_habit ?? '');
@@ -81,21 +72,18 @@ export default function EditProfileScreen() {
                 imageUrl = await uploadProfileImage(profile_image, user.user_id)
             }
             const payload: UpdateProfilePayload = {
-                username: username || undefined,
                 nickname: nickname || undefined,
                 age: age || undefined,
-                email: email || undefined,
-                password: password || undefined,
-                profile_image: profile_image || undefined,
+                profile_image: imageUrl || undefined,
                 reading_style: reading_style ? { reading_style } : undefined,
                 reading_habit: reading_habit ? { reading_habit } : undefined,
                 favorite_genre: favorite_genre.length > 0 ? { favorite_genre } : undefined,
             };
-            await userApi.updateMe(payload as any);
+            await userApi.updateMe(payload);
             updateUser({ nickname, profile_image: imageUrl, age });
             router.back();
         } catch (error) {
-            console.error('프로필 수정 오류:', error);
+            Alert.alert('프로필 수정 실패', error instanceof Error ? error.message : '다시 시도해주세요.');
         } finally {
             setLoading(false);
         }
@@ -193,40 +181,6 @@ export default function EditProfileScreen() {
 
             {/* 내 정보 카드 */}
             <View style={styles.card}>
-                <View style={styles.fieldRow}>
-                    <Text style={styles.fieldLabel}>아이디</Text>
-                    <TextInput
-                        style={[styles.fieldInput, { color: ic.text }]}
-                        placeholderTextColor={ic.placeholder}
-                        placeholder="아이디"
-                        value={username}
-                        onChangeText={setUsername}
-                        autoCapitalize="none"
-                    />
-                </View>
-                <View style={styles.fieldRow}>
-                    <Text style={styles.fieldLabel}>이메일</Text>
-                    <TextInput
-                        style={[styles.fieldInput, { color: ic.text }]}
-                        placeholderTextColor={ic.placeholder}
-                        placeholder="이메일"
-                        value={email}
-                        onChangeText={setEmail}
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                    />
-                </View>
-                <View style={styles.fieldRow}>
-                    <Text style={styles.fieldLabel}>비밀번호</Text>
-                    <TextInput
-                        style={[styles.fieldInput, { color: ic.text }]}
-                        placeholderTextColor={ic.placeholder}
-                        placeholder="비밀번호"
-                        value={password}
-                        onChangeText={setPassword}
-                        secureTextEntry
-                    />
-                </View>
                 <View style={styles.fieldRow}>
                     <Text style={styles.fieldLabel}>나이대</Text>
                     <TouchableOpacity
@@ -336,6 +290,14 @@ export default function EditProfileScreen() {
                     </View>
                 )}
             </View>
+            <TouchableOpacity
+                style={styles.accountButton}
+                onPress={() => router.push('/accountinfo')}
+                accessibilityRole="button"
+            >
+                <Text style={styles.accountButtonText}>계정 정보 변경</Text>
+                <Text style={styles.accountButtonText}>›</Text>
+            </TouchableOpacity>
         </ScrollView>
     );
 }
@@ -452,13 +414,18 @@ const styles = StyleSheet.create({
         fontSize: 15,
         color: '#555',
     },
-    fieldInput: {
-        flex: 1,
-        borderWidth: 1,
-        borderColor: '#ccc',
-        borderRadius: 8,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
+    accountButton: {
+        backgroundColor: '#fff',
+        borderRadius: 16,
+        padding: 20,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+    },
+    accountButtonText: {
+        color: '#7c5cbf',
+        fontSize: 16,
+        fontWeight: 'bold',
     },
     dropdown: {
         flex: 1,
